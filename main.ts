@@ -4,13 +4,19 @@
 // Runs twice under the harness; must exit 0 and write identical bytes both times.
 
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join, dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
-const OUT = process.env.MAKEFUN_OUTPUT_DIR
-  ? join(ROOT, process.env.MAKEFUN_OUTPUT_DIR)
-  : join(ROOT, "out");
+// The grader sets MAKEFUN_OUTPUT_DIR to an absolute path (e.g. /output).
+// path.join(ROOT, "/output") would give /bot/output inside the read-only
+// repo mount, so use an absolute value exactly as-is; a relative value is
+// resolved against the repo root; unset falls back to repo/out.
+const OUT = !process.env.MAKEFUN_OUTPUT_DIR
+  ? join(ROOT, "out")
+  : isAbsolute(process.env.MAKEFUN_OUTPUT_DIR)
+    ? process.env.MAKEFUN_OUTPUT_DIR
+    : resolve(ROOT, process.env.MAKEFUN_OUTPUT_DIR);
 
 const STATUS_RE =
   /^https?:\/\/(?:www\.|mobile\.)?(?:x\.com|twitter\.com)\/([A-Za-z0-9_]{1,15})\/(?:i\/web\/)?status\/(\d{15,20})(?:[?#].*)?$/;
